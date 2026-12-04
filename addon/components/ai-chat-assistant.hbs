@@ -1,0 +1,149 @@
+{{#if this.ai.isEnabled}}
+    {{#if this.isPane}}
+        <ChatTray::AssistantPane
+            @title="Fleetbase AI"
+            @subtitle={{this.subtitle}}
+            @prompt={{this.prompt}}
+            @onPromptInput={{this.setPrompt}}
+            @onSubmit={{this.ask}}
+            @isBusy={{this.isSubmitDisabled}}
+            @suggestions={{this.suggestions}}
+            @onSuggest={{this.ask}}
+            @onHistory={{this.toggleHistory}}
+            @isHistoryOpen={{this.showHistory}}
+            @onClose={{this.close}}
+            @scrollKey={{this.scrollKey}}
+            data-test-ai-chat-pane
+            {{did-insert this.prepare}}
+        >
+            {{#if this.showHistory}}
+                <div class="fb-assistant-history" data-test-ai-history>
+                    <div class="fb-assistant-history-header">
+                        <strong>Earlier chats</strong>
+                        <button type="button" class="fb-assistant-text-button" disabled={{this.ai.startSession.isRunning}} data-test-ai-new-chat {{on "click" this.startSession}}>New chat</button>
+                    </div>
+                    {{#if this.ai.loadSessions.isRunning}}
+                        <p class="fb-assistant-note">Loading chats…</p>
+                    {{else}}
+                        {{#each this.ai.sessions as |session|}}
+                            <div class="fb-assistant-history-row {{if (eq session.uuid this.ai.currentSession.uuid) 'is-current'}}" data-test-ai-history-row>
+                                <button type="button" class="fb-assistant-history-open" {{on "click" (fn this.selectSession session)}}>
+                                    <span class="fb-assistant-history-title">{{or session.title "New AI chat"}}</span>
+                                    <span class="fb-assistant-history-meta">{{session.status}}{{#if session.tasks_count}} · {{session.tasks_count}} turns{{/if}}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    class="fb-chat-icon-button"
+                                    aria-label="Delete chat"
+                                    title="Delete chat"
+                                    disabled={{this.ai.deleteSession.isRunning}}
+                                    data-test-ai-history-delete
+                                    {{on "click" (fn this.deleteSession session)}}
+                                >
+                                    <FaIcon @icon="trash" @size="xs" />
+                                </button>
+                            </div>
+                        {{else}}
+                            <p class="fb-assistant-note">No AI chats yet.</p>
+                        {{/each}}
+                    {{/if}}
+                </div>
+            {{else}}
+                {{#each this.turns as |turn|}}
+                    {{#if turn.prompt}}
+                        <div class="fb-assistant-user" data-test-ai-user-turn>
+                            {{turn.prompt}}
+                            {{#if turn.metadata.attachments}}
+                                <div class="fleetbase-ai-message-attachments">
+                                    {{#each turn.metadata.attachments as |attachment|}}
+                                        <span class="fleetbase-ai-attachment-chip">
+                                            <FaIcon @icon="paperclip" />
+                                            <span class="fleetbase-ai-attachment-name">{{or attachment.original_filename attachment.name "Attachment"}}</span>
+                                        </span>
+                                    {{/each}}
+                                </div>
+                            {{/if}}
+                        </div>
+                    {{/if}}
+                    {{#if turn.isPending}}
+                        <div class="fb-assistant-answer fleetbase-ai-thinking" aria-live="polite" data-test-ai-thinking>
+                            <span class="fleetbase-ai-thinking-orbs" aria-hidden="true"><span></span><span></span><span></span></span>
+                            <span>Thinking…</span>
+                        </div>
+                    {{else}}
+                        {{#if (eq turn.status "failed")}}
+                            <div class="fb-assistant-answer fb-assistant-failed" role="alert" data-test-ai-failed>
+                                Fleetbase AI couldn’t answer this.
+                                {{#if turn.error.message}}
+                                    <span class="fb-assistant-failed-reason">{{turn.error.message}}</span>
+                                {{/if}}
+                            </div>
+                        {{/if}}
+                        {{#if turn.response}}
+                            <div class="fb-assistant-answer" data-test-ai-answer>
+                                <div class="fleetbase-ai-answer-body">{{turn.formattedResponse}}</div>
+                                {{#if turn.sources}}
+                                    <div class="fb-assistant-sources" aria-label="Sources" data-test-ai-sources>
+                                        {{#each turn.sources as |source|}}
+                                            <span>{{source}}</span>
+                                        {{/each}}
+                                    </div>
+                                {{/if}}
+                                {{#if turn.canRate}}
+                                    <div class="fleetbase-ai-feedback" role="group" aria-label="Rate this answer">
+                                        <button
+                                            type="button"
+                                            class="fleetbase-ai-feedback-button {{if (eq turn.feedback_rating 1) 'is-selected'}}"
+                                            aria-pressed={{if (eq turn.feedback_rating 1) "true" "false"}}
+                                            title="Helpful"
+                                            {{on "click" (fn this.rateTask turn 1)}}
+                                        >
+                                            <FaIcon @icon="thumbs-up" />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="fleetbase-ai-feedback-button {{if (eq turn.feedback_rating -1) 'is-selected'}}"
+                                            aria-pressed={{if (eq turn.feedback_rating -1) "true" "false"}}
+                                            title="Not helpful"
+                                            {{on "click" (fn this.rateTask turn -1)}}
+                                        >
+                                            <FaIcon @icon="thumbs-down" />
+                                        </button>
+                                    </div>
+                                {{/if}}
+                            </div>
+                        {{/if}}
+                        {{#each turn.actionPreviews as |preview|}}
+                            <AiActionPreviewRenderer
+                                @task={{turn}}
+                                @preview={{preview}}
+                                @onApply={{this.applyAction}}
+                                @onCancel={{this.cancelAction}}
+                                @onRefresh={{this.refreshAction}}
+                                @isApplying={{this.ai.applyTask.isRunning}}
+                                @isCancelling={{this.ai.cancelTask.isRunning}}
+                                @isRefreshing={{this.ai.refreshTaskPreview.isRunning}}
+                            />
+                        {{/each}}
+                        {{#each turn.uiActions as |uiAction|}}
+                            <AiUiActionConfirmation @task={{turn}} @action={{uiAction}} @onConfirm={{this.confirmUiAction}} @onDismiss={{this.dismissUiAction}} />
+                        {{/each}}
+                    {{/if}}
+                {{else}}
+                    <p class="fb-assistant-note" data-test-ai-empty>Ask about orders, drivers, invoices or settings. Nothing changes until you confirm.</p>
+                {{/each}}
+            {{/if}}
+        </ChatTray::AssistantPane>
+    {{else}}
+        <ChatTray::AssistantRow
+            @title="Fleetbase AI"
+            @subtitle={{this.rowSubtitle}}
+            @isAttention={{this.waitingCount}}
+            @shortcut={{this.shortcut}}
+            @isCurrent={{@isCurrent}}
+            @onOpen={{@onOpen}}
+            data-test-ai-chat-row
+            {{did-insert this.prepare}}
+        />
+    {{/if}}
+{{/if}}

@@ -1,4 +1,5 @@
-{{#if this.ai.isEnabled}}
+{{! In the canvas shell Fleetbase AI lives in the chat card (G4), opened from there or with its shortcut. }}
+{{#if (and this.ai.isEnabled (not this.aiEvents.isHostedInChat))}}
     <div class="next-user-button fleetbase-ai-header-tray-button" ...attributes>
         <button
             type="button"

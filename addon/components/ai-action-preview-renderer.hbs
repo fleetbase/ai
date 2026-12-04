@@ -13,6 +13,10 @@
     </LazyEngineComponent>
 {{else}}
     <div class="fleetbase-ai-response-region fleetbase-ai-action-card" {{did-insert this.warnIfMissingRenderer}}>
+        <div class="fleetbase-ai-action-eyebrow">
+            <span class="fleetbase-ai-action-eyebrow-label">Proposed action</span>
+            <span>Nothing changes until you confirm</span>
+        </div>
         <div class="fleetbase-ai-action-header">
             <div>
                 <div class="fleetbase-ai-action-title">{{@preview.label}}</div>

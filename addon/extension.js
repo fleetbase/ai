@@ -7,6 +7,8 @@ export default {
 
         registryService.registerRenderableComponent('@fleetbase/console', new ExtensionComponent('@fleetbase/ai-engine', 'ai-prompt'));
         registryService.registerRenderableComponent('header-tray-items', new ExtensionComponent('@fleetbase/ai-engine', 'ai-header-tray-button'));
+        // The canvas shell's chat card pins Fleetbase AI at the top of its list (G4).
+        registryService.registerRenderableComponent('chat-assistant', new ExtensionComponent('@fleetbase/ai-engine', 'ai-chat-assistant'));
 
         menuService.registerAdminMenuPanel(
             'AI Config',
