@@ -1,76 +1,76 @@
-<ContentPanel @title="Fleetbase AI" @open={{true}} @wrapperClass="bordered-classic">
-    <InputGroup class="mb-2">
-        <Toggle @isToggled={{this.config.enabled}} @onToggle={{fn this.setValue "enabled"}} @label="Enable Fleetbase AI" />
-    </InputGroup>
+{{! System admin › AI › Providers: rows like the core settings pages, a test beside them, and a save bar while anything is unsaved. }}
+<Settings::Page @isLoading={{this.isFirstLoad}} @loadingLabel="Loading AI settings" class="console-admin-settings" data-test-ai-settings ...attributes>
+    <Settings::Section
+        @title="Fleetbase AI"
+        @tip="The assistant in the console's header and chat. With tools it can search the Fleetbase documentation, look up company data and offer console actions before it answers."
+    >
+        <Settings::Row @label="Enable Fleetbase AI" @sub="The assistant for every organization on this instance">
+            <Toggle @isToggled={{this.config.enabled}} @onToggle={{fn this.setValue "enabled"}} data-test-ai-enabled />
+        </Settings::Row>
+        {{#if this.isEnabled}}
+            <Settings::Row @label="Look up answers with tools" @sub="Documentation, company data and console actions · recommended">
+                <Toggle @isToggled={{this.config.tool_calling}} @onToggle={{fn this.setValue "tool_calling"}} data-test-ai-tools />
+            </Settings::Row>
+        {{/if}}
+    </Settings::Section>
 
     {{#if this.isEnabled}}
-        <InputGroup class="mb-2" @helpText="Lets the model search the Fleetbase documentation, look up company data, and offer console actions before answering. Recommended.">
-            <Toggle @isToggled={{this.config.tool_calling}} @onToggle={{fn this.setValue "tool_calling"}} @label="Look up answers with tools" />
-        </InputGroup>
-
-        <InputGroup @name="Provider">
-            <Select
-                class="w-full"
-                @value={{this.config.provider}}
-                @options={{this.providerOptions}}
-                @optionLabel="label"
-                @optionValue="value"
-                @placeholder="Select AI provider"
-                @onSelect={{this.setProvider}}
-            />
-        </InputGroup>
-
-        <InputGroup @name="Default model">
-            <Select
-                class="w-full"
-                @value={{this.config.default_model}}
-                @options={{this.modelOptions}}
-                @optionLabel="label"
-                @optionValue="value"
-                @placeholder="Select AI model"
-                @onSelect={{fn this.setValue "default_model"}}
-            />
-        </InputGroup>
-
-        {{#if this.isOpenAIProvider}}
-            <InputGroup @name="OpenAI API key" @type="password" @value={{this.config.providers.openai.api_key}} @autocomplete="off" />
-        {{/if}}
-
-        {{#if this.isAnthropicProvider}}
-            <InputGroup @name="Anthropic API key" @type="password" @value={{this.config.providers.anthropic.api_key}} @autocomplete="off" />
-        {{/if}}
-
-        {{#if this.hasProviderAdvancedSettings}}
-            <div>
-                <Button
-                    @icon={{if this.showAdvancedSettings "chevron-up" "chevron-down"}}
-                    @text="Advanced Settings"
-                    @size="xs"
-                    @onClick={{this.toggleAdvancedSettings}}
-                />
-            </div>
-
-            {{#if this.showAdvancedSettings}}
-                <div class="mt-2">
-                    {{#if this.isOpenAIProvider}}
-                        <InputGroup @name="OpenAI base URL" @value={{this.config.providers.openai.base_url}} />
-                    {{/if}}
-                    {{#if this.isAnthropicProvider}}
-                        <InputGroup @name="Anthropic base URL" @value={{this.config.providers.anthropic.base_url}} />
-                    {{/if}}
-                </div>
+        <Settings::Section @title="Provider">
+            <Settings::Row @label="Provider" @sub="Who runs the model" @for="ai-provider">
+                <select id="ai-provider" class="form-select form-input" {{on "change" this.setProvider}} data-test-ai-provider>
+                    {{#each this.providerOptions as |choice|}}
+                        <option value={{choice.value}} selected={{eq choice.value this.config.provider}}>{{choice.label}}</option>
+                    {{/each}}
+                </select>
+            </Settings::Row>
+            <Settings::Row @label="Default model" @sub="Used unless a feature asks for another" @for="ai-model">
+                <select id="ai-model" class="form-select form-input" {{on "change" (fn this.setValue "default_model")}} data-test-ai-model>
+                    {{#each this.modelOptions as |choice|}}
+                        <option value={{choice.value}} selected={{eq choice.value this.config.default_model}}>{{choice.label}}</option>
+                    {{/each}}
+                </select>
+            </Settings::Row>
+            {{#if this.providerKey}}
+                <Settings::Row @label="{{this.providerKey.label}} API key" @sub="Kept on the server · never shown again in full" @indent={{true}} @for="ai-api-key">
+                    <input
+                        id="ai-api-key"
+                        type="password"
+                        class="form-input console-admin-mono"
+                        autocomplete="off"
+                        value={{get this.config.providers (concat this.providerKey.id ".api_key")}}
+                        {{on "input" (fn this.setValue (concat "providers." this.providerKey.id ".api_key"))}}
+                        data-test-ai-api-key
+                    />
+                </Settings::Row>
+                <Settings::Row @label="Base URL" @sub="Change it only for a proxy or a compatible gateway" @indent={{true}} @for="ai-base-url">
+                    <input
+                        id="ai-base-url"
+                        class="form-input console-admin-mono"
+                        autocomplete="off"
+                        value={{get this.config.providers (concat this.providerKey.id ".base_url")}}
+                        {{on "input" (fn this.setValue (concat "providers." this.providerKey.id ".base_url"))}}
+                        data-test-ai-base-url
+                    />
+                </Settings::Row>
             {{/if}}
-        {{/if}}
+            <Settings::Row @label="Test" @sub={{if this.testResponse this.testResponse.message "Sends a short prompt with the settings above, saved or not"}} data-test-ai-test>
+                {{#if this.testResponse}}
+                    <span class="console-admin-pill is-{{if (eq this.testResponse.status 'error') 'crit' 'ok'}}"><span class="console-admin-pill-dot"></span>{{if
+                            (eq this.testResponse.status "error")
+                            "Failed"
+                            "Working"
+                        }}</span>
+                {{/if}}
+                <Button @size="xs" @icon="plug" @text="Test provider" @isLoading={{this.test.isRunning}} @onClick={{perform this.test}} data-test-ai-run-test />
+            </Settings::Row>
+        </Settings::Section>
     {{/if}}
-
-    <div class="flex flex-row items-center space-x-2 mt-4">
-        <Button @type="primary" @icon="save" @text={{t "common.save-changes"}} @isLoading={{this.save.isRunning}} @onClick={{perform this.save}} />
-        {{#if this.isEnabled}}
-            <Button @icon="plug" @text="Test provider" @isLoading={{this.test.isRunning}} @onClick={{perform this.test}} />
-        {{/if}}
+</Settings::Page>
+{{#if this.changes.length}}
+    <div class="console-admin-savebar" role="status" data-test-ai-savebar>
+        <span class="console-admin-savebar-dot" aria-hidden="true"></span>
+        <span class="console-admin-savebar-text">{{this.summary}}</span>
+        <Button @size="sm" @text="Discard" @onClick={{this.discard}} @disabled={{this.save.isRunning}} />
+        <Button @size="sm" @type="primary" @icon="check" @text="Save changes" @isLoading={{this.save.isRunning}} @onClick={{perform this.save}} data-test-ai-save />
     </div>
-
-    {{#if this.testResponse}}
-        <div class="text-sm text-gray-600 dark:text-gray-300">{{this.testResponse.message}}</div>
-    {{/if}}
-</ContentPanel>
+{{/if}}

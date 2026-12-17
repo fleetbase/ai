@@ -4,6 +4,21 @@ import { tracked } from '@glimmer/tracking';
 import { task } from 'ember-concurrency';
 import { action } from '@ember/object';
 
+/** What the save bar names for each setting that differs from the saved one. */
+const LABELS = {
+    enabled: 'Fleetbase AI',
+    tool_calling: 'Tools',
+    provider: 'Provider',
+    default_model: 'Default model',
+    'providers.openai.api_key': 'OpenAI API key',
+    'providers.openai.base_url': 'OpenAI base URL',
+    'providers.anthropic.api_key': 'Anthropic API key',
+    'providers.anthropic.base_url': 'Anthropic base URL',
+};
+
+/** The providers that take a key and a base URL, by id. */
+const KEYED_PROVIDERS = { openai: 'OpenAI', anthropic: 'Anthropic' };
+
 export default class AdminAiSettingsComponent extends Component {
     @service fetch;
     @service ai;
@@ -21,6 +36,8 @@ export default class AdminAiSettingsComponent extends Component {
     @tracked metadata = { providers: [] };
     @tracked testResponse = null;
     @tracked showAdvancedSettings = false;
+    /** The settings as last loaded or saved, to tell what is unsaved. */
+    @tracked saved = null;
 
     constructor() {
         super(...arguments);
@@ -47,6 +64,38 @@ export default class AdminAiSettingsComponent extends Component {
         return this.isOpenAIProvider || this.isAnthropicProvider;
     }
 
+    get isFirstLoad() {
+        return this.load.isRunning && !this.saved;
+    }
+
+    /** The provider whose key and base URL the page shows: `{ id, label }`, or null for one that takes none. */
+    get providerKey() {
+        const label = KEYED_PROVIDERS[this.config.provider];
+        return label ? { id: this.config.provider, label } : null;
+    }
+
+    get changes() {
+        if (!this.saved) {
+            return [];
+        }
+        return Object.keys(LABELS)
+            .filter((path) => JSON.stringify(readPath(this.config, path) ?? null) !== JSON.stringify(readPath(this.saved, path) ?? null))
+            .map((path) => LABELS[path]);
+    }
+
+    get summary() {
+        return `${this.changes.length} unsaved · ${this.changes.join(', ')}`;
+    }
+
+    snapshot() {
+        this.saved = JSON.parse(JSON.stringify(this.config));
+    }
+
+    @action discard() {
+        this.config = JSON.parse(JSON.stringify(this.saved));
+        this.testResponse = null;
+    }
+
     get selectedProviderMetadata() {
         return this.providerOptions.find((provider) => provider.value === this.config.provider);
     }
@@ -61,6 +110,7 @@ export default class AdminAiSettingsComponent extends Component {
             this.metadata = response.metadata ?? this.metadata;
             this.config = this.mergeConfig(response.config ?? {});
             this.ai.applyConfig(this.config, this.metadata);
+            this.snapshot();
         } catch (error) {
             this.notifications.serverError(error);
         }
@@ -72,6 +122,7 @@ export default class AdminAiSettingsComponent extends Component {
             this.metadata = response.metadata ?? this.metadata;
             this.config = this.mergeConfig(response.config ?? {});
             this.ai.applyConfig(this.config, this.metadata);
+            this.snapshot();
             this.notifications.success('AI settings saved.');
         } catch (error) {
             this.notifications.serverError(error);
@@ -144,4 +195,9 @@ export default class AdminAiSettingsComponent extends Component {
 
         return value?.value ?? value;
     }
+}
+
+/** `a.b.c` from an object, or undefined. */
+function readPath(object, path) {
+    return path.split('.').reduce((value, key) => value?.[key], object);
 }

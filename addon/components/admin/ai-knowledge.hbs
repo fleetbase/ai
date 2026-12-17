@@ -1,46 +1,63 @@
-<ContentPanel @title="AI Knowledge Base" @open={{true}} @wrapperClass="bordered-classic">
-    <div class="fleetbase-ai-admin-panel">
-        <p class="fleetbase-ai-admin-help">
-            Fleetbase AI answers how-to and navigation questions from the official Fleetbase documentation. Pages meant for system administrators or developers are only used when the person asking has that access.
-        </p>
-
-        {{#if this.knowledge}}
-            <div class="fleetbase-ai-admin-detail-grid">
-                <div><label>Pages</label><span>{{this.knowledge.documents}}</span></div>
-                <div><label>Sections</label><span>{{this.knowledge.chunks}}</span></div>
-                <div><label>Last synced</label><span>{{n-a (format-date-fns this.knowledge.last_synced "dd MMM yyyy HH:mm")}}</span></div>
-                <div><label>Packaged snapshot</label><span>{{if this.knowledge.snapshot_available "Available" "Missing"}}</span></div>
-            </div>
-
-            {{#if this.audiences}}
-                <div class="fleetbase-ai-admin-card">
-                    <div class="fleetbase-ai-admin-card-header"><span>Pages by audience</span></div>
-                    <div class="fleetbase-ai-admin-detail-grid">
-                        {{#each this.audiences as |audience|}}
-                            <div><label>{{audience.label}}</label><span>{{audience.total}}</span></div>
-                        {{/each}}
-                    </div>
-                </div>
+{{! System admin › AI › Knowledge base: what the assistant can look up, as rows like the core settings pages; syncing and the packaged snapshot sit beside what they change. }}
+<Settings::Page @isLoading={{and this.load.isRunning (not this.knowledge)}} @loadingLabel="Loading the knowledge base" class="console-admin-settings" data-test-ai-knowledge ...attributes>
+    <Settings::Section
+        @title="Documentation"
+        @tip="Fleetbase AI answers how-to and navigation questions from the official Fleetbase documentation. Pages meant for system administrators or developers are only used when the person asking has that access."
+    >
+        <:actions>
+            <Button @size="xs" @icon="arrows-rotate" @text="Refresh" @isLoading={{this.load.isRunning}} @onClick={{perform this.load}} data-test-ai-knowledge-refresh />
+        </:actions>
+        <:default>
+            {{#if this.knowledge}}
+                <Settings::Row @label="Pages" @sub="Documentation pages the assistant can read">
+                    <span class="fb-settings-value">{{this.knowledge.documents}}</span>
+                </Settings::Row>
+                <Settings::Row @label="Sections" @sub="The pieces it searches, a page's headings each">
+                    <span class="fb-settings-value">{{this.knowledge.chunks}}</span>
+                </Settings::Row>
+                <Settings::Row @label="Last synced" @sub="From fleetbase.io/docs" data-test-ai-knowledge-sync>
+                    <span class="fb-settings-value">{{n-a (format-date-fns this.knowledge.last_synced "d MMM yyyy, HH:mm")}}</span>
+                    <Button @size="xs" @icon="rotate" @text="Sync now" @isLoading={{this.sync.isRunning}} @onClick={{perform this.sync "site"}} data-test-ai-knowledge-sync-site />
+                </Settings::Row>
+                <Settings::Row @label="Packaged snapshot" @sub="The copy shipped with this release, for servers that cannot reach the site" data-test-ai-knowledge-snapshot>
+                    <span class="console-admin-pill is-{{if this.knowledge.snapshot_available 'ok' 'warn'}}"><span class="console-admin-pill-dot"></span>{{if
+                            this.knowledge.snapshot_available
+                            "Available"
+                            "Missing"
+                        }}</span>
+                    <Button
+                        @size="xs"
+                        @icon="box-archive"
+                        @text="Load"
+                        @isLoading={{this.sync.isRunning}}
+                        @disabled={{not this.knowledge.snapshot_available}}
+                        @onClick={{perform this.sync "snapshot"}}
+                        data-test-ai-knowledge-sync-snapshot
+                    />
+                </Settings::Row>
+            {{else}}
+                <Settings::Row @label="The knowledge base did not answer" @sub="Refresh to try again." />
             {{/if}}
+        </:default>
+    </Settings::Section>
 
-            {{#if this.modules}}
-                <div class="fleetbase-ai-admin-card">
-                    <div class="fleetbase-ai-admin-card-header"><span>Pages by module</span></div>
-                    <div class="fleetbase-ai-admin-detail-grid">
-                        {{#each this.modules as |row|}}
-                            <div><label>{{row.module}}</label><span>{{row.total}}</span></div>
-                        {{/each}}
-                    </div>
-                </div>
-            {{/if}}
-        {{else}}
-            <div class="fleetbase-ai-admin-empty">{{if this.load.isRunning "Loading..." "Knowledge base status is unavailable."}}</div>
-        {{/if}}
+    {{#if this.audiences}}
+        <Settings::Section @title="Pages by audience" @count={{this.audiences.length}}>
+            {{#each this.audiences as |audience|}}
+                <Settings::Row @label={{audience.label}}>
+                    <span class="fb-settings-value">{{audience.total}}</span>
+                </Settings::Row>
+            {{/each}}
+        </Settings::Section>
+    {{/if}}
 
-        <div class="fleetbase-ai-admin-actions">
-            <Button @type="primary" @icon="rotate" @text="Sync from fleetbase.io/docs" @isLoading={{this.sync.isRunning}} @onClick={{perform this.sync "site"}} />
-            <Button @icon="box-archive" @text="Load packaged snapshot" @isLoading={{this.sync.isRunning}} @disabled={{not this.knowledge.snapshot_available}} @onClick={{perform this.sync "snapshot"}} />
-            <Button @icon="refresh" @text="Refresh status" @isLoading={{this.load.isRunning}} @onClick={{perform this.load}} />
-        </div>
-    </div>
-</ContentPanel>
+    {{#if this.modules}}
+        <Settings::Section @title="Pages by module" @count={{this.modules.length}}>
+            {{#each this.modules as |row|}}
+                <Settings::Row @label={{row.module}}>
+                    <span class="fb-settings-value">{{row.total}}</span>
+                </Settings::Row>
+            {{/each}}
+        </Settings::Section>
+    {{/if}}
+</Settings::Page>
