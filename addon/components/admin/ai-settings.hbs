@@ -66,11 +66,4 @@
         </Settings::Section>
     {{/if}}
 </Settings::Page>
-{{#if this.changes.length}}
-    <div class="console-admin-savebar" role="status" data-test-ai-savebar>
-        <span class="console-admin-savebar-dot" aria-hidden="true"></span>
-        <span class="console-admin-savebar-text">{{this.summary}}</span>
-        <Button @size="sm" @text="Discard" @onClick={{this.discard}} @disabled={{this.save.isRunning}} />
-        <Button @size="sm" @type="primary" @icon="check" @text="Save changes" @isLoading={{this.save.isRunning}} @onClick={{perform this.save}} data-test-ai-save />
-    </div>
-{{/if}}
+<Settings::Draft @changes={{this.changes}} @onSave={{perform this.save}} @onDiscard={{this.discard}} data-test-ai-draft />

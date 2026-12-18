@@ -83,10 +83,6 @@ export default class AdminAiSettingsComponent extends Component {
             .map((path) => LABELS[path]);
     }
 
-    get summary() {
-        return `${this.changes.length} unsaved · ${this.changes.join(', ')}`;
-    }
-
     snapshot() {
         this.saved = JSON.parse(JSON.stringify(this.config));
     }
