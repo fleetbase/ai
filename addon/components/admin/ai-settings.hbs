@@ -38,6 +38,7 @@
                         class="form-input console-admin-mono"
                         autocomplete="off"
                         value={{get this.config.providers (concat this.providerKey.id ".api_key")}}
+                        placeholder="sk-…"
                         {{on "input" (fn this.setValue (concat "providers." this.providerKey.id ".api_key"))}}
                         data-test-ai-api-key
                     />
@@ -48,6 +49,7 @@
                         class="form-input console-admin-mono"
                         autocomplete="off"
                         value={{get this.config.providers (concat this.providerKey.id ".base_url")}}
+                        placeholder="https://"
                         {{on "input" (fn this.setValue (concat "providers." this.providerKey.id ".base_url"))}}
                         data-test-ai-base-url
                     />
