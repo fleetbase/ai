@@ -23,7 +23,7 @@ export default class AdminAiKnowledgeComponent extends Component {
     }
 
     get modules() {
-        return Object.entries(this.knowledge?.by_module ?? {}).map(([module, total]) => ({ module, total }));
+        return Object.entries(this.knowledge?.by_module ?? {}).map(([module, total]) => ({ module: moduleLabel(module), total }));
     }
 
     @task *load() {
@@ -43,4 +43,15 @@ export default class AdminAiKnowledgeComponent extends Component {
             this.notifications.serverError(error);
         }
     }
+}
+
+/** "fleet-ops" → "Fleet-Ops", "extension_development" → "Extension development", "api" → "API". */
+export function moduleLabel(module = '') {
+    const known = { 'fleet-ops': 'Fleet-Ops', fleetops: 'Fleet-Ops', api: 'API', cli: 'CLI', ui: 'UI' };
+    const key = String(module).toLowerCase();
+    if (known[key]) {
+        return known[key];
+    }
+    const words = key.replace(/[_-]+/g, ' ').trim();
+    return words.charAt(0).toUpperCase() + words.slice(1);
 }
