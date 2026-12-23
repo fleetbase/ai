@@ -1988,3 +1988,171 @@ body[data-theme='dark'] .fleetbase-ai-usage-share-bar {
     font-variant-numeric: tabular-nums;
     text-align: right;
 }
+
+/*
+ * Fleetbase AI in the canvas shell's chat card (G4). The pane's chrome and turns are
+ * ember-ui's (.fb-assistant); these fit the AI's own markup into it.
+ */
+.fleetbase-ai-action-eyebrow {
+    display: none;
+}
+
+.fb-assistant .fleetbase-ai-action-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--fb-muted);
+    font-size: 11.5px;
+}
+
+.fb-assistant .fleetbase-ai-action-eyebrow > span:last-child {
+    margin-left: auto;
+}
+
+.fb-assistant .fleetbase-ai-action-eyebrow-label {
+    color: var(--fb-info);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.fb-assistant .fleetbase-ai-response-region.fleetbase-ai-action-card {
+    align-self: flex-start;
+    width: min(460px, 100%);
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid var(--fb-accent);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--fb-accent) 10%, var(--fb-surface));
+    box-shadow: none;
+    backdrop-filter: none;
+}
+
+.fb-assistant .fleetbase-ai-action-header {
+    align-items: center;
+}
+
+.fb-assistant .fleetbase-ai-action-title {
+    color: var(--fb-text);
+    font-size: 14px;
+}
+
+.fb-assistant .fleetbase-ai-action-message {
+    color: var(--fb-muted);
+    font-size: 12.5px;
+}
+
+.fb-assistant .fleetbase-ai-action-fields {
+    grid-template-columns: 90px minmax(0, 1fr);
+    gap: 6px 10px;
+    font-size: 12.5px;
+}
+
+.fb-assistant .fleetbase-ai-action-field {
+    display: contents;
+}
+
+.fb-assistant .fleetbase-ai-action-field span {
+    color: var(--fb-muted);
+    font-size: 12.5px;
+}
+
+.fb-assistant .fleetbase-ai-action-field strong {
+    color: var(--fb-text);
+    font-size: 12.5px;
+    white-space: normal;
+}
+
+.fb-assistant .fleetbase-ai-action-controls .btn {
+    height: 34px;
+    border-radius: 10px;
+}
+
+.fb-assistant .fleetbase-ai-answer-body {
+    padding: 0;
+    color: var(--fb-text);
+    font-size: 13px;
+}
+
+.fb-assistant .fleetbase-ai-thinking {
+    flex-direction: row;
+    align-items: center;
+    color: var(--fb-muted);
+}
+
+.fb-assistant .fleetbase-ai-feedback {
+    margin-top: 0;
+}
+
+/* Earlier chats replace the turns while History is pressed, from the top of the log. */
+.fb-assistant-log > .fb-assistant-history:first-child {
+    margin-top: 0;
+}
+
+.fb-assistant-history {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.fb-assistant-history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-size: 13px;
+}
+
+.fb-assistant-history-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    border-radius: 10px;
+}
+
+.fb-assistant-history-row:hover,
+.fb-assistant-history-row.is-current {
+    background-color: var(--fb-subtle);
+}
+
+.fb-assistant-history-open {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 0;
+    background: transparent;
+    color: var(--fb-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fb-assistant-history-title {
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fb-assistant-history-meta {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.fb-assistant-failed {
+    gap: 2px;
+    padding: 9px 12px;
+    border: 1px solid color-mix(in srgb, var(--fb-critical) 40%, transparent);
+    border-radius: 12px;
+    background-color: var(--fb-critical-subtle);
+    color: var(--fb-text);
+}
+
+.fb-assistant-failed-reason {
+    color: var(--fb-muted);
+    font-size: 12px;
+}
